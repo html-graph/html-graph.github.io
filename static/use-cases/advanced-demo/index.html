@@ -38,6 +38,11 @@
         box-shadow: 0 0 0.5rem #9e9e9e;
       }
 
+      .node.selected-node {
+        background: #b3e070;
+        border-color: #515151
+      }
+
       .node-header {
         display: flex;
         flex-direction: column;
@@ -276,12 +281,23 @@
           });
         };
 
+        onNodeSelected = (selectedNodeId) => {
+          this.resetEdgesState();
+
+          this.canvas.graph.getAllNodeIds().forEach((nodeId) => {
+            const { element } = this.canvas.graph.getNode(nodeId);
+            element.classList.toggle("selected-node", nodeId === selectedNodeId);
+          });
+        };
+
         /**
          * Handles edge selection events from the user.
          * Highlights the selected edge with a thicker stroke and adds a CSS class
          * that makes the remove button visible
          */
         onEdgeSelected = (selectedEdgeId) => {
+          this.resetNodesState();
+
           this.selectedEdgeId = selectedEdgeId;
 
           this.canvas.graph.getAllEdgeIds().forEach((edgeId) => {
@@ -301,12 +317,8 @@
         onCanvasSelected = () => {
           this.selectedEdgeId = null;
 
-          this.canvas.graph.getAllEdgeIds().forEach((edgeId) => {
-            const { shape } = this.canvas.graph.getEdge(edgeId);
-
-            shape.view.line.setAttribute("stroke-width", "1");
-            shape.element.classList.remove("selected-edge");
-          });
+          this.resetNodesState();
+          this.resetEdgesState();
         };
 
         constructor(canvasElement) {
@@ -355,6 +367,9 @@
                 onEdgeReattachPrevented: this.onEdgeReattachPrevented,
                 onEdgeReattachInterrupted: this.onEdgeReattachInterrupted,
               },
+            })
+            .enableUserSelectableNodes({
+              onNodeSelected: this.onNodeSelected,
             })
             .enableUserSelectableEdges({
               onEdgeSelected: this.onEdgeSelected, // Displays remove button on the selected edge
@@ -440,6 +455,23 @@
             .addEdge({ from: "output-2-2", to: "input-5" })
             .patchContentMatrix({ scale: 0.7 }) // Initial zoom level
             .center({ x: 800, y: 450 });
+        }
+
+
+        resetNodesState() {
+          this.canvas.graph.getAllNodeIds().forEach((nodeId) => {
+            const { element } = this.canvas.graph.getNode(nodeId);
+            element.classList.remove("selected-node");
+          });
+        }
+
+        resetEdgesState() {
+          this.canvas.graph.getAllEdgeIds().forEach((edgeId) => {
+            const { shape } = this.canvas.graph.getEdge(edgeId);
+
+            shape.view.line.setAttribute("stroke-width", "1");
+            shape.element.classList.remove("selected-edge");
+          });
         }
 
         /**
